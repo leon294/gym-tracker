@@ -1,34 +1,23 @@
 @import "tailwindcss";
 
-/* iOS dynamic system colors (light / dark), mapped to Tailwind tokens */
+/* Light only: white surfaces, olive green as the main accent, orange for primary actions and highlights.
+   Contrast on white / on card: label-2 6.4 / 5.8, olive 6.1 / 5.5, orange 5.2 / 4.7, white on orange 5.2 */
 :root {
-  --bg: #f2f2f7;          /* systemGroupedBackground */
-  --card: #ffffff;        /* secondarySystemGroupedBackground */
-  --label: #000000;
-  --label-2: rgb(60 60 67 / 0.75); /* iOS uses 0.6 (~3.4:1); 0.75 reaches ~5.2:1 on white */
-  --separator: rgb(60 60 67 / 0.29);
-  --accent: #0066d6;      /* darker than systemBlue #007aff (4.0:1) to reach 5.4:1 on white */
-  --red: #d70015;         /* iOS accessible red; #ff3b30 is only 3.6:1 */
-  --bar: rgb(249 249 249 / 0.8);
-  --fill: rgb(118 118 128 / 0.12); /* segmented track */
-  --seg: #ffffff;                  /* selected segment */
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --card: #1c1c1e;
-    --label: #ffffff;
-    --label-2: rgb(235 235 245 / 0.6);
-    --separator: rgb(84 84 88 / 0.65);
-    --accent: #0a84ff;
-    --red: #ff453a;
-    --bar: rgb(22 22 22 / 0.8);
-    --fill: rgb(118 118 128 / 0.24);
-    --seg: #636366;
-  }
+  color-scheme: light;
+  --bg: #ffffff;
+  --card: #f3f5ec;        /* faint olive tint so cards read on white */
+  --label: #1d2113;
+  --label-2: #5c6150;
+  --separator: rgb(85 105 43 / 0.18);
+  --accent: #55692b;      /* olive */
+  --orange: #c2410c;
+  --red: #b42318;
+  --bar: rgb(255 255 255 / 0.88);
+  --fill: rgb(85 105 43 / 0.12); /* segmented track, progress track */
+  --seg: #ffffff;                /* selected segment */
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --bar: var(--card); }
+  :root { --bar: #ffffff; }
 }
 
 @theme {
@@ -38,6 +27,7 @@
   --color-label-2: var(--label-2);
   --color-separator: var(--separator);
   --color-accent: var(--accent);
+  --color-orange: var(--orange);
   --color-red: var(--red);
   --color-bar: var(--bar);
   --color-fill: var(--fill);

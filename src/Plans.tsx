@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { plural } from './calc'
+import { DEFAULT_PLAN_SETS, formatDe, plural, planMuscleSets } from './calc'
 import { db, newId, nowIso } from './db'
+import { muscleLabel } from './muscles'
 import Sheet from './Sheet'
 import type { Exercise, Plan } from './types'
 
@@ -30,7 +31,8 @@ export function PlanList({ plans, exercises, onEdit }: { plans: Plan[]; exercise
             <button onClick={() => onEdit(p)} className="flex min-h-11 w-full flex-col items-start px-4 py-2.5 text-left active:bg-separator">
               <span>{p.name}</span>
               <span className="line-clamp-2 text-[15px] text-label-2">
-                {plural(p.exerciseIds.length, 'Übung', 'Übungen')} · {planSummary(p, exercises)}
+                {plural(p.exerciseIds.length, 'Übung', 'Übungen')} ·{' '}
+                {plural(p.exerciseIds.reduce((a, id) => a + (p.sets?.[id] ?? DEFAULT_PLAN_SETS), 0), 'Satz', 'Sätze')} · {planSummary(p, exercises)}
               </span>
             </button>
           </li>
@@ -54,6 +56,8 @@ export function PlanEditor({
 }) {
   const [name, setName] = useState(plan?.name ?? '')
   const [ids, setIds] = useState<string[]>(plan?.exerciseIds ?? [])
+  const [sets, setSets] = useState<Record<string, number>>(plan?.sets ?? {})
+  const setsOf = (id: string) => sets[id] ?? DEFAULT_PLAN_SETS
   const [query, setQuery] = useState('')
   const [tried, setTried] = useState(false)
 
@@ -78,7 +82,14 @@ export function PlanEditor({
   async function save() {
     setTried(true)
     if (error) return
-    await db.plans.put({ id: plan?.id ?? newId(), name: trimmed, exerciseIds: chosen.map((e) => e.id), updatedAt: nowIso() })
+    const exerciseIds = chosen.map((e) => e.id)
+    await db.plans.put({
+      id: plan?.id ?? newId(),
+      name: trimmed,
+      exerciseIds,
+      sets: Object.fromEntries(exerciseIds.map((id) => [id, setsOf(id)])),
+      updatedAt: nowIso(),
+    })
     onClose()
   }
 
@@ -89,6 +100,8 @@ export function PlanEditor({
   }
 
   const iconBtn = 'flex size-11 shrink-0 items-center justify-center text-accent disabled:opacity-25'
+  const stepBtn = 'flex size-8 items-center justify-center rounded-full bg-bg text-[18px] font-medium text-accent disabled:opacity-30'
+  const sums = Object.entries(planMuscleSets({ exerciseIds: chosen.map((e) => e.id), sets }, exercises)).sort((a, b) => b[1] - a[1])
   const caption = 'mb-1.5 px-4 text-[13px] text-label-2 uppercase'
 
   return (
@@ -110,7 +123,28 @@ export function PlanEditor({
           {chosen.map((e, i) => (
             <li key={e.id} className="flex items-center border-b-[0.5px] border-separator pl-4 last:border-0">
               <span className="w-6 shrink-0 text-[15px] text-label-2 tabular-nums">{i + 1}.</span>
-              <span className="min-w-0 flex-1 truncate">{e.name}</span>
+              <span className="min-w-0 flex-1 py-1.5">
+                <span className="block truncate">{e.name}</span>
+                <span className="mt-1 flex items-center gap-2" role="group" aria-label={`Sätze ${e.name}`}>
+                  <button
+                    onClick={() => setSets({ ...sets, [e.id]: setsOf(e.id) - 1 })}
+                    disabled={setsOf(e.id) <= 1}
+                    aria-label="Ein Satz weniger"
+                    className={stepBtn}
+                  >
+                    −
+                  </button>
+                  <span className="min-w-14 text-center text-[15px] tabular-nums">{plural(setsOf(e.id), 'Satz', 'Sätze')}</span>
+                  <button
+                    onClick={() => setSets({ ...sets, [e.id]: setsOf(e.id) + 1 })}
+                    disabled={setsOf(e.id) >= 10}
+                    aria-label="Ein Satz mehr"
+                    className={stepBtn}
+                  >
+                    +
+                  </button>
+                </span>
+              </span>
               <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`${e.name} nach oben`} className={iconBtn}>
                 ↑
               </button>
@@ -127,6 +161,21 @@ export function PlanEditor({
           {chosen.length === 0 && <li className="px-4 py-4 text-center text-label-2">Noch keine Übung, wähle unten welche aus.</li>}
         </ol>
       </section>
+
+      {sums.length > 0 && (
+        <section>
+          <h3 className={caption}>Sätze pro Muskelgruppe</h3>
+          <ul className="overflow-hidden rounded-xl bg-card">
+            {sums.map(([id, n]) => (
+              <li key={id} className="flex justify-between gap-3 border-b-[0.5px] border-separator px-4 py-2.5 last:border-0">
+                <span>{muscleLabel(id)}</span>
+                <span className="font-semibold tabular-nums">{formatDe(n)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 px-4 text-[13px] text-label-2">Gewichtet: ganzer Satz 1, halber Satz 0,5 pro geplantem Satz.</p>
+        </section>
+      )}
 
       {tried && error && (
         <p role="alert" className="px-4 text-[15px] text-red">

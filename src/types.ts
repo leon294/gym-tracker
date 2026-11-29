@@ -39,6 +39,7 @@ export interface Plan {
   id: string
   name: string
   exerciseIds: string[] // in order
+  sets?: Record<string, number> // planned working sets per exercise id; missing = DEFAULT_PLAN_SETS
   updatedAt: string
 }
 

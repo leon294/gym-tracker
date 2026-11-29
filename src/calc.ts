@@ -147,3 +147,17 @@ export function planExercises(plan: Plan, exercises: Exercise[]): WorkoutExercis
     return e ? [{ exerciseId: e.id, name: e.name, muscles: e.muscles, sets: [] }] : []
   })
 }
+
+export const DEFAULT_PLAN_SETS = 3
+
+/** Planned weighted sets per muscle for a training day (sets per exercise × muscle weight). */
+export function planMuscleSets(plan: Pick<Plan, 'exerciseIds' | 'sets'>, exercises: Exercise[]): MuscleSets {
+  const out: MuscleSets = {}
+  for (const id of plan.exerciseIds) {
+    const e = exercises.find((x) => x.id === id)
+    const n = plan.sets?.[id] ?? DEFAULT_PLAN_SETS
+    if (!e || !n) continue
+    for (const m of e.muscles) out[m.muscleId] = (out[m.muscleId] ?? 0) + n * m.weight
+  }
+  return out
+}

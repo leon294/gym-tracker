@@ -173,7 +173,7 @@ function Week({
                     <span className="font-semibold">{formatDe(n)}</span>
                     {g !== undefined && <span className="text-label-2"> / {formatDe(g)}</span>}
                     {g !== undefined && n >= g && (
-                      <span role="img" aria-label="Ziel erreicht">
+                      <span role="img" aria-label="Ziel erreicht" className="font-semibold text-orange">
                         {' ✓'}
                       </span>
                     )}

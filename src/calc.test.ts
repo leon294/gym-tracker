@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planExercises, addWeeks, e1rm, exerciseHistory, formatDate, formatDe, formatDuration, formatTotal, formatWeek, lastTime, muscleSets, prefill, weekStart, weekSummary } from './calc'
+import { planExercises, planMuscleSets, addWeeks, e1rm, exerciseHistory, formatDate, formatDe, formatDuration, formatTotal, formatWeek, lastTime, muscleSets, prefill, weekStart, weekSummary } from './calc'
 import type { Workout, WorkoutExercise } from './types'
 
 const pullups = (sets: number, warmups = 0): WorkoutExercise => ({
@@ -162,5 +162,14 @@ describe('planExercises', () => {
       { exerciseId: 'b', name: 'B', muscles: [{ muscleId: 'brust', weight: 1 }], sets: [] },
       { exerciseId: 'a', name: 'A', muscles: [{ muscleId: 'brust', weight: 1 }], sets: [] },
     ])
+  })
+})
+
+describe('planMuscleSets', () => {
+  it('planned sets × weight, default 3 sets, skips deleted exercises and 0 sets', () => {
+    const latzug = { id: 'l', name: 'Latzug', muscles: [{ muscleId: 'latissimus', weight: 1 as const }, { muscleId: 'bizeps', weight: 0.5 as const }], updatedAt: '' }
+    const curls = { id: 'c', name: 'Curls', muscles: [{ muscleId: 'bizeps', weight: 1 as const }], updatedAt: '' }
+    const flys = { id: 'f', name: 'Flys', muscles: [{ muscleId: 'brust', weight: 1 as const }], updatedAt: '' }
+    expect(planMuscleSets({ exerciseIds: ['l', 'c', 'gone', 'f'], sets: { l: 2, f: 0 } }, [latzug, curls, flys])).toEqual({ latissimus: 2, bizeps: 4 })
   })
 })

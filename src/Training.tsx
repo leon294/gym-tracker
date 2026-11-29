@@ -25,7 +25,7 @@ import WeightWheel from './WeightWheel'
 const HistoryChart = lazy(() => import('./HistoryChart'))
 
 export const title = 'text-[34px] leading-[41px] font-bold tracking-tight'
-export const primary = 'h-14 w-full rounded-2xl bg-accent text-[17px] font-semibold text-white active:opacity-70'
+export const primary = 'h-14 w-full rounded-2xl bg-orange text-[17px] font-semibold text-white active:opacity-70'
 export const caption = 'mb-1.5 px-4 text-[13px] text-label-2 uppercase'
 export const setText = (s: SetEntry) => `${formatDe(s.weightKg)} kg × ${s.reps}`
 
@@ -188,7 +188,7 @@ export function WorkoutEditor({
             <p className="text-[15px] text-label-2">
               {w.planName ? `${w.planName} · seit` : 'Training seit'} {formatTime(w.startedAt)} Uhr
             </p>
-            <p className={`${title} tabular-nums`} role="timer" aria-label="Trainingsdauer">
+            <p className={`${title} text-orange tabular-nums`} role="timer" aria-label="Trainingsdauer">
               {formatDuration(elapsed)}
             </p>
           </div>
