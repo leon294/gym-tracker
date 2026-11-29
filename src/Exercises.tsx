@@ -4,6 +4,7 @@ import { db, newId, nowIso, useLive } from './db'
 import { MUSCLES, muscleLabel } from './muscles'
 import { PlanEditor, PlanList } from './Plans'
 import Sheet from './Sheet'
+import { ExerciseHistory } from './Training'
 import type { Exercise, MuscleWeight, Plan } from './types'
 
 export const musclesText = (ms: MuscleWeight[]) =>
@@ -116,6 +117,7 @@ function Editor({ exercise, all, onClose }: { exercise: Exercise | null; all: Ex
   const [name, setName] = useState(exercise?.name ?? '')
   const [muscles, setMuscles] = useState<MuscleWeight[]>(exercise?.muscles ?? [{ muscleId: '', weight: 1 }])
   const [tried, setTried] = useState(false)
+  const workouts = useLive(() => db.workouts.toArray())
 
   const trimmed = name.trim()
   const rows = muscles.filter((m) => m.muscleId)
@@ -158,7 +160,13 @@ function Editor({ exercise, all, onClose }: { exercise: Exercise | null; all: Ex
   }
 
   return (
-    <Sheet title={exercise ? 'Übung bearbeiten' : 'Neue Übung'} onClose={onClose} action={{ label: 'Sichern', onClick: save }}>
+    <Sheet title={exercise ? exercise.name : 'Neue Übung'} onClose={onClose} action={{ label: 'Sichern', onClick: save }}>
+        {exercise && workouts && (
+          <section className="space-y-3">
+            <h3 className="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Verlauf</h3>
+            <ExerciseHistory exerciseId={exercise.id} name={exercise.name} workouts={workouts} />
+          </section>
+        )}
         <label className="block">
           <span className="mb-1.5 block px-4 text-[13px] text-label-2 uppercase">Name</span>
           <input

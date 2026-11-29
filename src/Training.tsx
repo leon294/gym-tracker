@@ -544,14 +544,23 @@ function TimeSheet({ w, onClose }: { w: Workout; onClose: () => void }) {
 }
 
 function HistorySheet({ x, workouts, onClose }: { x: WorkoutExercise; workouts: Workout[]; onClose: () => void }) {
-  const [day, setDay] = useState<HistoryPoint | null>(null)
   return (
     <Sheet title={x.name} onClose={onClose}>
-      <Suspense fallback={<p className="text-center text-label-2">Lädt …</p>}>
-        <HistoryChart points={exerciseHistory(workouts, x.exerciseId)} onOpen={setDay} />
-      </Suspense>
-      {day && <DaySheet point={day} name={x.name} workouts={workouts} onClose={() => setDay(null)} />}
+      <ExerciseHistory exerciseId={x.exerciseId} name={x.name} workouts={workouts} />
     </Sheet>
+  )
+}
+
+/** Chart + day list for one exercise; tapping a point opens that day's sets for editing. */
+export function ExerciseHistory({ exerciseId, name, workouts }: { exerciseId: string; name: string; workouts: Workout[] }) {
+  const [day, setDay] = useState<HistoryPoint | null>(null)
+  return (
+    <>
+      <Suspense fallback={<p className="text-center text-label-2">Lädt …</p>}>
+        <HistoryChart points={exerciseHistory(workouts, exerciseId)} onOpen={setDay} />
+      </Suspense>
+      {day && <DaySheet point={day} name={name} workouts={workouts} onClose={() => setDay(null)} />}
+    </>
   )
 }
 
