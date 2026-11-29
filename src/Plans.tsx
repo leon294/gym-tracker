@@ -7,13 +7,8 @@ import type { Exercise, Plan } from './types'
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'de', { numeric: true })
 export const sortPlans = (plans: Plan[]) => [...plans].sort(byName)
-export const planSummary = (p: Plan, exercises: Exercise[]) =>
-  p.exerciseIds
-    .map((id) => exercises.find((e) => e.id === id)?.name)
-    .filter(Boolean)
-    .join(', ')
 
-export function PlanList({ plans, exercises, onEdit }: { plans: Plan[]; exercises: Exercise[]; onEdit: (p: Plan | 'new') => void }) {
+export function PlanList({ plans, onEdit }: { plans: Plan[]; onEdit: (p: Plan | 'new') => void }) {
   if (!plans.length)
     return (
       <section className="rounded-xl bg-card px-4 py-6 text-center">
@@ -32,13 +27,12 @@ export function PlanList({ plans, exercises, onEdit }: { plans: Plan[]; exercise
               <span>{p.name}</span>
               <span className="line-clamp-2 text-[15px] text-label-2">
                 {plural(p.exerciseIds.length, 'Übung', 'Übungen')} ·{' '}
-                {plural(p.exerciseIds.reduce((a, id) => a + (p.sets?.[id] ?? DEFAULT_PLAN_SETS), 0), 'Satz', 'Sätze')} · {planSummary(p, exercises)}
+                {plural(p.exerciseIds.reduce((a, id) => a + (p.sets?.[id] ?? DEFAULT_PLAN_SETS), 0), 'Satz', 'Sätze')}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="mt-1.5 px-4 text-[13px] text-label-2">Beim Training starten wählst du einen Trainingstag, seine Übungen sind dann schon eingetragen.</p>
     </>
   )
 }
@@ -173,7 +167,6 @@ export function PlanEditor({
               </li>
             ))}
           </ul>
-          <p className="mt-1.5 px-4 text-[13px] text-label-2">Gewichtet: ganzer Satz 1, halber Satz 0,5 pro geplantem Satz.</p>
         </section>
       )}
 

@@ -16,7 +16,7 @@ import {
 import { db, newId, nowIso, useLive } from './db'
 import { musclesText } from './Exercises'
 import { muscleLabel } from './muscles'
-import { planSummary, sortPlans } from './Plans'
+import { sortPlans } from './Plans'
 import Sheet from './Sheet'
 import type { Exercise, Plan, SetEntry, Workout, WorkoutExercise } from './types'
 import WeightWheel from './WeightWheel'
@@ -82,18 +82,15 @@ function Idle({ last, plans, exercises }: { last?: Workout; plans: Plan[]; exerc
               <li key={p.id} className="border-b-[0.5px] border-separator">
                 <button onClick={() => start(p)} className={row}>
                   <span className="font-semibold">{p.name}</span>
-                  <span className="line-clamp-2 text-[15px] text-label-2">{planSummary(p, exercises)}</span>
                 </button>
               </li>
             ))}
             <li>
               <button onClick={() => start()} className={row}>
                 <span className="font-semibold">Freies Training</span>
-                <span className="text-[15px] text-label-2">Ohne Trainingstag, Übungen selbst hinzufügen</span>
               </button>
             </li>
           </ul>
-          <p className="px-4 text-[13px] text-label-2">Trainingstage legst du unter Übungen → Trainingstage an.</p>
         </Sheet>
       )}
     </>
@@ -267,6 +264,19 @@ export function WorkoutEditor({
         + Übung hinzufügen
       </button>
 
+      {onDone && (
+        <button
+          onClick={async () => {
+            if (!confirm('Dieses Training löschen? Das lässt sich nicht rückgängig machen.')) return
+            await db.workouts.delete(w.id)
+            onDone()
+          }}
+          className="mt-3 min-h-11 w-full rounded-xl bg-card text-red"
+        >
+          Training löschen
+        </button>
+      )}
+
       {modal?.kind === 'pick' && (
         <PickSheet
           exercises={exercises}
@@ -410,10 +420,7 @@ function SetSheet({
       </section>
 
       <label className="flex min-h-11 items-center justify-between rounded-xl bg-card px-4">
-        <span>
-          Aufwärmsatz
-          <span className="block text-[13px] text-label-2">Zählt nicht fürs Muskelvolumen</span>
-        </span>
+        <span>Aufwärmsatz</span>
         {/* `switch` renders the native iOS switch in Safari 17.4+, a checkbox elsewhere */}
         <input type="checkbox" {...{ switch: "" }} checked={warmup} onChange={(e) => setWarmup(e.target.checked)} className="size-6 accent-[var(--accent)]" />
       </label>
@@ -532,7 +539,6 @@ function TimeSheet({ w, onClose }: { w: Workout; onClose: () => void }) {
           <input type="number" inputMode="numeric" min={0} max={59} value={m} onChange={(e) => setM(e.target.value)} className={field} />
         </label>
       </div>
-      <p className="px-4 text-[13px] text-label-2">Das Ende wird aus Start und Dauer berechnet.</p>
       {tried && error && (
         <p role="alert" className="px-4 text-[15px] text-red">
           {error}

@@ -52,7 +52,7 @@ export default function Exercises() {
         ))}
       </div>
 
-      {view === 'tage' && plans && all && <PlanList plans={plans} exercises={all} onEdit={setPlanEdit} />}
+      {view === 'tage' && plans && <PlanList plans={plans} onEdit={setPlanEdit} />}
       {planEdit && plans && all && (
         <PlanEditor plan={planEdit === 'new' ? null : planEdit} plans={plans} exercises={all} onClose={() => setPlanEdit(null)} />
       )}
@@ -222,7 +222,6 @@ function Editor({ exercise, all, onClose }: { exercise: Exercise | null; all: Ex
               </li>
             )}
           </ul>
-          <p className="mt-1.5 px-4 text-[13px] text-label-2">1 = ganzer Satz, 0,5 = halber Satz pro ausgeführtem Satz.</p>
         </section>
 
         {tried && error && (

@@ -63,9 +63,6 @@ export default function Settings() {
             })}
           </ul>
         )}
-        <p className="mt-1.5 px-4 text-[13px] text-label-2">
-          Gewichtete Arbeitssätze pro Woche, z. B. 10 oder 12,5. Leer lassen für kein Ziel. Die Auswertung zeigt Ist gegen Ziel.
-        </p>
       </section>
 
       <section>
@@ -80,10 +77,6 @@ export default function Settings() {
             <dd className="text-label-2">{persisted === undefined ? 'Unbekannt' : persisted ? 'Ja' : 'Nein'}</dd>
           </div>
         </dl>
-        <p className="mt-1.5 px-4 text-[13px] text-label-2">
-          Die Daten liegen nur auf diesem Gerät.
-          {!standalone && ' Füge die App über „Teilen → Zum Home-Bildschirm“ hinzu, sonst kann Safari die Daten nach einigen Wochen ohne Nutzung löschen.'}
-        </p>
       </section>
     </div>
   )
