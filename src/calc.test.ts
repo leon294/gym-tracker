@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planExercises, planMuscleSets, addWeeks, e1rm, exerciseHistory, formatDate, formatDe, formatDuration, formatTotal, formatWeek, lastTime, muscleSets, prefill, weekStart, weekSummary } from './calc'
+import { planExercises, planMuscleSets, addWeeks, e1rm, exerciseHistory, formatDate, formatDateY, formatDe, formatDuration, formatTotal, formatWeek, lastTime, muscleSets, prefill, weekStart, weekSummary } from './calc'
 import type { Workout, WorkoutExercise } from './types'
 
 const pullups = (sets: number, warmups = 0): WorkoutExercise => ({
@@ -115,15 +115,31 @@ describe('lastTime / prefill', () => {
 })
 
 describe('exerciseHistory', () => {
-  it('one point per workout, oldest first, warm-ups ignored', () => {
-    const w1 = workout(new Date(2026, 10, 25), [
+  it('one point per day, oldest first, warm-ups ignored, same-day workouts merged', () => {
+    const w1 = workout(new Date(2026, 10, 25, 9), [
+      pullups(1),
       { ...curls(0), sets: [{ id: '1', reps: 10, weightKg: 20 }, { id: '2', reps: 5, weightKg: 25 }, { id: '3', reps: 1, weightKg: 40, warmup: true }] },
     ])
+    const w1b = workout(new Date(2026, 10, 25, 18), [curls(1)]) // same day, evening
     const w0 = workout(new Date(2026, 10, 20), [curls(1)])
-    expect(exerciseHistory([w1, w0], 'curls')).toEqual([
-      { startedAt: w0.startedAt, weight: 12.5, e1rm: 17.5, volume: 150 },
-      { startedAt: w1.startedAt, weight: 25, e1rm: 29.2, volume: 325 },
+    expect(exerciseHistory([w1, w0, w1b], 'curls')).toEqual([
+      { day: '2026-11-20', startedAt: w0.startedAt, weight: 12.5, e1rm: 17.5, volume: 150, refs: [{ workoutId: w0.id, exIndex: 0 }] },
+      {
+        day: '2026-11-25',
+        startedAt: w1.startedAt,
+        weight: 25,
+        e1rm: 29.2,
+        volume: 475,
+        refs: [
+          { workoutId: w1.id, exIndex: 1 },
+          { workoutId: w1b.id, exIndex: 0 },
+        ],
+      },
     ])
+  })
+  it('a day with only warm-up sets gives no point', () => {
+    const w = workout(new Date(2026, 10, 25), [{ ...curls(0), sets: [{ id: 'w', reps: 10, weightKg: 5, warmup: true }] }])
+    expect(exerciseHistory([w], 'curls')).toEqual([])
   })
   it('e1rm: single rep equals weight', () => {
     expect(e1rm(100, 1)).toBe(100)
@@ -171,5 +187,13 @@ describe('planMuscleSets', () => {
     const curls = { id: 'c', name: 'Curls', muscles: [{ muscleId: 'bizeps', weight: 1 as const }], updatedAt: '' }
     const flys = { id: 'f', name: 'Flys', muscles: [{ muscleId: 'brust', weight: 1 as const }], updatedAt: '' }
     expect(planMuscleSets({ exerciseIds: ['l', 'c', 'gone', 'f'], sets: { l: 2, f: 0 } }, [latzug, curls, flys])).toEqual({ latissimus: 2, bizeps: 4 })
+  })
+})
+
+describe('formatDateY', () => {
+  it('adds the year only for other years', () => {
+    const now = new Date()
+    expect(formatDateY(new Date(now.getFullYear(), 0, 5, 12).toISOString())).not.toMatch(/\d{4}$/)
+    expect(formatDateY(new Date(2024, 10, 25, 12).toISOString())).toBe('Mo., 25. Nov. 2024')
   })
 })

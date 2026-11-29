@@ -84,25 +84,43 @@ export function prefill(current: SetEntry[], last?: LastTime): { weightKg: numbe
 /** Epley estimate; a single rep is its own 1RM. */
 export const e1rm = (kg: number, reps: number) => (reps <= 1 ? kg : kg * (1 + reps / 30))
 
+/** Local calendar day "2026-11-29" of an ISO timestamp. */
+export const dayKey = (iso: string) => new Date(iso).toLocaleDateString('sv')
+
 export interface HistoryPoint {
-  startedAt: string
+  day: string // local date
+  startedAt: string // earliest workout that day
   weight: number // heaviest working set
   e1rm: number // best estimated 1RM
   volume: number // sum of kg × reps
+  refs: { workoutId: string; exIndex: number }[] // where the sets live, for editing
 }
 
-/** One point per workout with working sets of this exercise, oldest first. */
+/** One point per day with working sets of this exercise (several workouts that day are merged), oldest first. */
 export function exerciseHistory(workouts: Workout[], exerciseId: string): HistoryPoint[] {
-  return workouts
-    .flatMap((w) => {
-      const sets = workingSets(w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets))
+  const days = new Map<string, { startedAt: string; sets: SetEntry[]; refs: HistoryPoint['refs'] }>()
+  for (const w of workouts)
+    w.exercises.forEach((x, exIndex) => {
+      if (x.exerciseId !== exerciseId) return
+      const day = dayKey(w.startedAt)
+      const d = days.get(day) ?? { startedAt: w.startedAt, sets: [], refs: [] }
+      if (w.startedAt < d.startedAt) d.startedAt = w.startedAt
+      d.sets.push(...x.sets)
+      d.refs.push({ workoutId: w.id, exIndex })
+      days.set(day, d)
+    })
+  return [...days]
+    .flatMap(([day, d]) => {
+      const sets = workingSets(d.sets)
       if (!sets.length) return []
       return [
         {
-          startedAt: w.startedAt,
+          day,
+          startedAt: d.startedAt,
           weight: Math.max(...sets.map((s) => s.weightKg)),
           e1rm: Math.round(Math.max(...sets.map((s) => e1rm(s.weightKg, s.reps))) * 10) / 10,
           volume: sets.reduce((a, s) => a + s.weightKg * s.reps, 0),
+          refs: d.refs,
         },
       ]
     })
@@ -160,4 +178,10 @@ export function planMuscleSets(plan: Pick<Plan, 'exerciseIds' | 'sets'>, exercis
     for (const m of e.muscles) out[m.muscleId] = (out[m.muscleId] ?? 0) + n * m.weight
   }
   return out
+}
+
+/** "Mo., 23. Nov." this year, "Mo., 24. Nov. 2025" for other years */
+export const formatDateY = (iso: string) => {
+  const y = new Date(iso).getFullYear()
+  return y === new Date().getFullYear() ? formatDate(iso) : `${formatDate(iso)} ${y}`
 }

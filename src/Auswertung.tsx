@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   addWeeks,
-  formatDate,
+  formatDateY,
   formatDe,
   formatDuration,
   formatTime,
@@ -209,7 +209,7 @@ function WorkoutList({ workouts, onOpen }: { workouts: Workout[]; onOpen: (id: s
             <span className="min-w-0 flex-1">
               <span className="block">
                 {w.planName && <span className="font-semibold">{w.planName} · </span>}
-                {formatDate(w.startedAt)}, {formatTime(w.startedAt)} Uhr
+                {formatDateY(w.startedAt)}, {formatTime(w.startedAt)} Uhr
               </span>
               <span className="block truncate text-[15px] text-label-2">
                 {formatDuration(w.durationSec ?? 0)} · {plural(countSets(w), 'Satz', 'Sätze')}
@@ -236,7 +236,7 @@ function Detail({ w, onClose, onEdit }: { w: Workout; onClose: () => void; onEdi
   }
 
   return (
-    <Sheet title={formatDate(w.startedAt)} onClose={onClose} action={{ label: 'Bearbeiten', onClick: onEdit }}>
+    <Sheet title={formatDateY(w.startedAt)} onClose={onClose} action={{ label: 'Bearbeiten', onClick: onEdit }}>
       <dl className={card}>
         {w.planName && (
           <div className={row}>

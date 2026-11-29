@@ -1,6 +1,7 @@
 import Dexie, { liveQuery, type EntityTable, type Transaction } from 'dexie'
 import { useEffect, useState, type DependencyList } from 'react'
 import { SEED_EXERCISES } from './seedExercises'
+import { HAMMER_CURLS, historyWorkouts } from './importHistory'
 import { SEED_PLANS } from './seedPlans'
 import type { Exercise, Goal, Plan, Workout } from './types'
 
@@ -29,10 +30,19 @@ const seedPlans = async (t: Transaction) => {
 }
 db.version(2).stores({}).upgrade(seed)
 db.version(3).stores({ plans: 'id, name', goals: 'id' })
+// Imported training history (Strongify: Push A, Pull A, Legs A), once per device
+const seedHistory = async (t: Transaction) => {
+  const exercises = t.table('exercises')
+  const list: Exercise[] = await exercises.toArray()
+  if (!list.some((e) => e.id === HAMMER_CURLS.id || e.name.trim().toLowerCase() === 'hammer curls')) await exercises.add(HAMMER_CURLS)
+  await t.table('workouts').bulkAdd(historyWorkouts(await exercises.toArray(), await t.table('workouts').toArray()))
+}
 db.version(4).stores({}).upgrade(seedPlans)
+db.version(5).stores({}).upgrade(seedHistory)
 db.on('populate', async (t) => {
   await seed(t)
   await seedPlans(t)
+  await seedHistory(t)
 })
 
 // Ask the browser not to evict our data under storage pressure

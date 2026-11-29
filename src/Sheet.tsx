@@ -28,6 +28,7 @@ export default function Sheet({
       ref={ref}
       onCancel={(e) => {
         e.preventDefault() // Escape: let React unmount instead of the browser closing it
+        e.stopPropagation() // React bubbles it to an outer sheet; close only the top one
         onClose()
       }}
       aria-labelledby={titleId}

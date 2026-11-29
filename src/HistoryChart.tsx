@@ -3,15 +3,17 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { formatDate, formatDe, type HistoryPoint } from './calc'
 
 const MODES = [
+  { id: 'volume', short: 'Volumen', title: 'Volumen pro Tag (kg × Wdh.)', unit: 'kg' },
   { id: 'weight', short: 'Gewicht', title: 'Arbeitsgewicht (schwerster Satz)', unit: 'kg' },
   { id: 'e1rm', short: '1RM', title: 'Geschätztes 1RM (Epley)', unit: 'kg' },
-  { id: 'volume', short: 'Volumen', title: 'Volumen (kg × Wdh.)', unit: 'kg' },
 ] as const
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: '2-digit' })
+const longDate = (iso: string) => `${formatDate(iso)} ${new Date(iso).getFullYear()}`
 
-export default function HistoryChart({ points }: { points: HistoryPoint[] }) {
-  const [modeId, setModeId] = useState<(typeof MODES)[number]['id']>('weight')
+/** Tapping a point (or a row below) opens that day's sets via onOpen. */
+export default function HistoryChart({ points, onOpen }: { points: HistoryPoint[]; onOpen: (p: HistoryPoint) => void }) {
+  const [modeId, setModeId] = useState<(typeof MODES)[number]['id']>('volume')
   const mode = MODES.find((m) => m.id === modeId)!
 
   if (points.length === 0) return <p className="text-center text-label-2">Noch keine Arbeitssätze für diese Übung.</p>
@@ -38,7 +40,15 @@ export default function HistoryChart({ points }: { points: HistoryPoint[] }) {
         ) : (
           <div className="h-56">
             <ResponsiveContainer>
-              <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <LineChart
+                data={points}
+                margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+                className="cursor-pointer"
+                onClick={(state) => {
+                  const p = points[Number(state?.activeTooltipIndex)]
+                  if (p) onOpen(p)
+                }}
+              >
                 <CartesianGrid stroke="var(--separator)" vertical={false} />
                 <XAxis
                   dataKey="startedAt"
@@ -59,7 +69,7 @@ export default function HistoryChart({ points }: { points: HistoryPoint[] }) {
                 <Tooltip
                   cursor={{ stroke: 'var(--label-2)', strokeWidth: 1 }}
                   contentStyle={{ background: 'var(--card)', border: '0.5px solid var(--separator)', borderRadius: 10, color: 'var(--label)' }}
-                  labelFormatter={(iso) => formatDate(String(iso))}
+                  labelFormatter={(iso) => longDate(String(iso))}
                   formatter={(v) => [`${formatDe(Number(v))} ${mode.unit}`, mode.short]}
                 />
                 <Line
@@ -76,25 +86,22 @@ export default function HistoryChart({ points }: { points: HistoryPoint[] }) {
         )}
       </section>
 
-      {/* Table view: exact values, readable without the chart */}
-      <table className="w-full overflow-hidden rounded-xl bg-card text-[15px]">
-        <thead className="text-left text-[13px] text-label-2">
-          <tr>
-            <th className="px-4 py-2 font-normal">Datum</th>
-            <th className="px-4 py-2 text-right font-normal">{mode.short}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...points].reverse().map((p) => (
-            <tr key={p.startedAt} className="border-t-[0.5px] border-separator">
-              <td className="px-4 py-2">{formatDate(p.startedAt)}</td>
-              <td className="px-4 py-2 text-right tabular-nums">
+      {/* Exact values per day, newest first; each row opens the day like a chart point */}
+      <ul className="overflow-hidden rounded-xl bg-card text-[15px]">
+        {[...points].reverse().map((p) => (
+          <li key={p.day} className="border-b-[0.5px] border-separator last:border-0">
+            <button onClick={() => onOpen(p)} className="flex min-h-11 w-full items-center gap-3 px-4 text-left active:bg-separator">
+              <span className="flex-1">{longDate(p.startedAt)}</span>
+              <span className="tabular-nums">
                 {formatDe(p[mode.id])} {mode.unit}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </span>
+              <span aria-hidden="true" className="text-label-2">
+                ›
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

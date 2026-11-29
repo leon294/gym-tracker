@@ -25,7 +25,9 @@ export default function WeightWheel({ value, onChange }: { value: number; onChan
 
   const onScroll = () => {
     const v = clamp(Math.round(ref.current!.scrollTop / ROW) * STEP)
-    if (v === shown.current) return
+    // shortcut: imported weights off the 2.5 grid (e.g. 48 kg) snap to a neighbour on open; ignore that
+    // half-step so the value stays unchanged unless the user scrolls a full step, refine if it bothers
+    if (Math.abs(v - shown.current) < STEP / 2 + 0.01) return
     shown.current = v
     navigator.vibrate?.(5) // Android only; iOS Safari has no vibrate API
     onChange(v)

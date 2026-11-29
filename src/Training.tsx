@@ -11,6 +11,7 @@ import {
   plural,
   prefill,
   workingSets,
+  type HistoryPoint,
   type LastTime,
 } from './calc'
 import { db, newId, nowIso, useLive } from './db'
@@ -295,13 +296,7 @@ export function WorkoutEditor({
           onClose={close}
         />
       )}
-      {modal?.kind === 'history' && (
-        <Sheet title={w.exercises[modal.ex].name} onClose={close}>
-          <Suspense fallback={<p className="text-center text-label-2">Lädt …</p>}>
-            <HistoryChart points={exerciseHistory(workouts, w.exercises[modal.ex].exerciseId)} />
-          </Suspense>
-        </Sheet>
-      )}
+      {modal?.kind === 'history' && <HistorySheet x={w.exercises[modal.ex]} workouts={workouts} onClose={close} />}
       {modal?.kind === 'end' && <EndSheet w={w} onClose={close} />}
       {modal?.kind === 'time' && <TimeSheet w={w} onClose={close} />}
     </>
@@ -543,6 +538,83 @@ function TimeSheet({ w, onClose }: { w: Workout; onClose: () => void }) {
         <p role="alert" className="px-4 text-[15px] text-red">
           {error}
         </p>
+      )}
+    </Sheet>
+  )
+}
+
+function HistorySheet({ x, workouts, onClose }: { x: WorkoutExercise; workouts: Workout[]; onClose: () => void }) {
+  const [day, setDay] = useState<HistoryPoint | null>(null)
+  return (
+    <Sheet title={x.name} onClose={onClose}>
+      <Suspense fallback={<p className="text-center text-label-2">Lädt …</p>}>
+        <HistoryChart points={exerciseHistory(workouts, x.exerciseId)} onOpen={setDay} />
+      </Suspense>
+      {day && <DaySheet point={day} name={x.name} workouts={workouts} onClose={() => setDay(null)} />}
+    </Sheet>
+  )
+}
+
+/** All sets of one exercise on one day (one chart point); tap a set to change or delete it. */
+function DaySheet({ point, name, workouts, onClose }: { point: HistoryPoint; name: string; workouts: Workout[]; onClose: () => void }) {
+  const [edit, setEdit] = useState<{ workoutId: string; exIndex: number; set: SetEntry } | null>(null)
+  // read live, so edits show immediately and a stale point can't resurrect deleted sets
+  const entries = point.refs.flatMap((r) => {
+    const w = workouts.find((x) => x.id === r.workoutId)
+    const ex = w?.exercises[r.exIndex]
+    return w && ex ? [{ ...r, w, ex }] : []
+  })
+  const editing = edit && entries.find((e) => e.workoutId === edit.workoutId && e.exIndex === edit.exIndex)
+  const update = (workoutId: string, exIndex: number, f: (x: WorkoutExercise) => WorkoutExercise) => {
+    const w = workouts.find((x) => x.id === workoutId)
+    if (w) saveWorkout({ ...w, exercises: w.exercises.map((x, i) => (i === exIndex ? f(x) : x)) })
+  }
+
+  return (
+    <Sheet title={`${name} · ${formatDate(point.startedAt)} ${new Date(point.startedAt).getFullYear()}`} onClose={onClose}>
+      {entries.map((e) => {
+        let n = 0
+        return (
+          <section key={`${e.workoutId}-${e.exIndex}`}>
+            {entries.length > 1 && (
+              <h3 className={caption}>
+                {e.w.planName ?? 'Training'}, {formatTime(e.w.startedAt)} Uhr
+              </h3>
+            )}
+            <ul className="overflow-hidden rounded-xl bg-card">
+              {e.ex.sets.map((s) => (
+                <li key={s.id} className="border-b-[0.5px] border-separator last:border-0">
+                  <button
+                    onClick={() => setEdit({ workoutId: e.workoutId, exIndex: e.exIndex, set: s })}
+                    className="flex min-h-11 w-full items-center gap-3 px-4 text-left active:bg-separator"
+                  >
+                    <span className="w-14 text-[15px] text-label-2">{s.warmup ? 'Aufw.' : `Satz ${++n}`}</span>
+                    <span className="flex-1 tabular-nums">{setText(s)}</span>
+                    <span aria-hidden="true" className="text-label-2">
+                      ›
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {e.ex.sets.length === 0 && <li className="px-4 py-4 text-center text-label-2">Keine Sätze mehr.</li>}
+            </ul>
+          </section>
+        )
+      })}
+      {edit && editing && (
+        <SetSheet
+          x={editing.ex}
+          set={edit.set}
+          onSave={(s) => {
+            update(edit.workoutId, edit.exIndex, (x) => ({ ...x, sets: x.sets.map((y) => (y.id === s.id ? s : y)) }))
+            setEdit(null)
+          }}
+          onDelete={(id) => {
+            update(edit.workoutId, edit.exIndex, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== id) }))
+            setEdit(null)
+          }}
+          onClose={() => setEdit(null)}
+        />
       )}
     </Sheet>
   )
