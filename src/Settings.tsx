@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { formatDe } from './calc'
 import { db, nowIso, useLive } from './db'
 import { MUSCLES } from './muscles'
@@ -6,13 +5,6 @@ import { caption, title } from './Training'
 
 export default function Settings() {
   const goals = useLive(() => db.goals.toArray())
-  const [persisted, setPersisted] = useState<boolean>()
-  const standalone =
-    matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
-
-  useEffect(() => {
-    navigator.storage?.persisted?.().then(setPersisted)
-  }, [])
 
   // Empty = no goal; otherwise a number from 0.5 to 99 (rounded to halves), else the old value comes back
   function saveGoal(id: string, input: HTMLInputElement) {
@@ -30,8 +22,6 @@ export default function Settings() {
     if (n !== old?.sets) db.goals.put({ id, sets: n, updatedAt: nowIso() })
     else input.value = formatDe(n)
   }
-
-  const row = 'flex justify-between gap-3 border-b-[0.5px] border-separator px-4 py-2.5 last:border-0'
 
   return (
     <div className="space-y-6">
@@ -63,20 +53,6 @@ export default function Settings() {
             })}
           </ul>
         )}
-      </section>
-
-      <section>
-        <h2 className={caption}>Speicher</h2>
-        <dl className="overflow-hidden rounded-xl bg-card">
-          <div className={row}>
-            <dt>Auf dem Home-Bildschirm</dt>
-            <dd className="text-label-2">{standalone ? 'Ja' : 'Nein'}</dd>
-          </div>
-          <div className={row}>
-            <dt>Dauerhafter Speicher</dt>
-            <dd className="text-label-2">{persisted === undefined ? 'Unbekannt' : persisted ? 'Ja' : 'Nein'}</dd>
-          </div>
-        </dl>
       </section>
     </div>
   )
