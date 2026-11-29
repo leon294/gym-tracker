@@ -1,6 +1,7 @@
 import Dexie, { liveQuery, type EntityTable, type Transaction } from 'dexie'
 import { useEffect, useState, type DependencyList } from 'react'
 import { SEED_EXERCISES } from './seedExercises'
+import { SEED_PLANS } from './seedPlans'
 import type { Exercise, Goal, Plan, Workout } from './types'
 
 export const db = new Dexie('gym-tracker') as Dexie & {
@@ -21,9 +22,18 @@ const seed = async (t: Transaction) => {
   const have = new Set((await t.table('exercises').toArray()).map((e: Exercise) => e.name.trim().toLowerCase()))
   await t.table('exercises').bulkAdd(SEED_EXERCISES.filter((e) => !have.has(e.name.toLowerCase())))
 }
+// Training days from the same plans, also once per device; skips names that already exist
+const seedPlans = async (t: Transaction) => {
+  const have = new Set((await t.table('plans').toArray()).map((p: Plan) => p.name.trim().toLowerCase()))
+  await t.table('plans').bulkAdd(SEED_PLANS.filter((p) => !have.has(p.name.toLowerCase())))
+}
 db.version(2).stores({}).upgrade(seed)
-db.on('populate', seed)
 db.version(3).stores({ plans: 'id, name', goals: 'id' })
+db.version(4).stores({}).upgrade(seedPlans)
+db.on('populate', async (t) => {
+  await seed(t)
+  await seedPlans(t)
+})
 
 // Ask the browser not to evict our data under storage pressure
 navigator.storage?.persist?.()

@@ -13,3 +13,17 @@ it('seed exercises are unique and use known muscles with weight 1 or 0.5', () =>
       expect([1, 0.5]).toContain(m.weight)
     }
 })
+
+it('seed training days use seed exercises, unique names and positive set counts', async () => {
+  const { SEED_PLANS } = await import('./seedPlans')
+  const ids = new Set(SEED_EXERCISES.map((e) => e.id))
+  expect(SEED_PLANS).toHaveLength(13)
+  expect(new Set(SEED_PLANS.map((p) => p.name)).size).toBe(13)
+  for (const p of SEED_PLANS) {
+    expect(new Set(p.exerciseIds).size, p.name).toBe(p.exerciseIds.length)
+    for (const id of p.exerciseIds) {
+      expect(ids.has(id), `${p.name}: ${id}`).toBe(true)
+      expect(p.sets?.[id]).toBeGreaterThan(0)
+    }
+  }
+})
